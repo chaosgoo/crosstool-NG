@@ -30,6 +30,9 @@ map_triplet_to_rust() {
         aarch64*-linux-gnu)
             echo "aarch64-unknown-linux-gnu"
             ;;
+        aarch64*-linux-android)
+            echo "aarch64-linux-android"
+            ;;
         aarch64*apple-darwin*)
             echo "aarch64-apple-darwin"
             ;;
@@ -59,9 +62,15 @@ do_xtensa_esp_bin_wrappers_get() {
     CT_mkdir_pushd "${CT_BUILD_DIR}/rust"
     CT_DoExecLog ALL curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o rustup.sh
     CT_DoExecLog ALL chmod +x rustup.sh
-    setarch ${CT_BUILD%%-*} ./rustup.sh -y \
-        --no-modify-path \
-        --default-toolchain "$RUST_VERSION" 2>&1
+    if command -v setarch >/dev/null 2>&1; then
+        setarch ${CT_BUILD%%-*} ./rustup.sh -y \
+            --no-modify-path \
+            --default-toolchain "$RUST_VERSION" 2>&1
+    else
+        ./rustup.sh -y \
+            --no-modify-path \
+            --default-toolchain "$RUST_VERSION" 2>&1
+    fi
     CT_DoExecLog ALL ${CT_BUILD_DIR}/rust/cargo/bin/rustup target add $(map_triplet_to_rust ${CT_HOST})
     CT_DoExecLog ALL rm rustup.sh
     CT_Popd

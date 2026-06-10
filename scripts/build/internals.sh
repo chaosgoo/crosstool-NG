@@ -51,7 +51,7 @@ do_finish() {
                 strip_args="--strip-all"
                 ;;
             *)
-                strip_args="--strip-all -v"
+                strip_args="--strip-all"
                 ;;
         esac
         case "$CT_TARGET" in

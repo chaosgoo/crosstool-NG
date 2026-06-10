@@ -104,6 +104,9 @@ map_triplet_to_rust() {
         aarch64*-linux-gnu)
             echo "aarch64-unknown-linux-gnu"
             ;;
+        aarch64*-linux-android)
+            echo "aarch64-linux-android"
+            ;;
         aarch64*apple-darwin*)
             echo "aarch64-apple-darwin"
             ;;
@@ -134,9 +137,15 @@ do_binutils_install_bin_wrappers () {
     CT_mkdir_pushd "${CT_BUILD_DIR}/rust"
     CT_DoExecLog ALL curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o rustup.sh
     CT_DoExecLog ALL chmod +x rustup.sh
-    setarch ${CT_BUILD%%-*} ./rustup.sh -y \
-        --no-modify-path \
-        --default-toolchain "$RUST_VERSION" 2>&1
+    if command -v setarch >/dev/null 2>&1; then
+        setarch ${CT_BUILD%%-*} ./rustup.sh -y \
+            --no-modify-path \
+            --default-toolchain "$RUST_VERSION" 2>&1
+    else
+        ./rustup.sh -y \
+            --no-modify-path \
+            --default-toolchain "$RUST_VERSION" 2>&1
+    fi
     CT_DoExecLog ALL ${CT_BUILD_DIR}/rust/cargo/bin/rustup target add $(map_triplet_to_rust ${CT_HOST})
     CT_DoExecLog ALL rm rustup.sh
     CT_Popd
@@ -144,9 +153,18 @@ do_binutils_install_bin_wrappers () {
     CT_DoLog EXTRA "Building binutils wrappers"
 
     rust_target=$(map_triplet_to_rust ${CT_HOST})
+    cargo_linker="${CT_HOST_PREFIX}gcc"
 
     CT_Pushd "${CT_BINUTILS_ESP32P4_BIN_WRAPPERS_LOCATION}"
-    CT_DoExecLog ALL CT_DoExecLog ALL ${CT_BUILD_DIR}/rust/cargo/bin/cargo build --release --target=${rust_target} --config target.${rust_target}.linker=\"${CT_HOST}-gcc\"
+    CT_DoExecLog ALL env \
+        CARGO_HOME="${CARGO_HOME}" \
+        CARGO_NET_GIT_FETCH_WITH_CLI="${CARGO_NET_GIT_FETCH_WITH_CLI}" \
+        CARGO_REGISTRIES_CRATES_IO_PROTOCOL=sparse \
+        CARGO_TARGET_DIR="${CARGO_TARGET_DIR}" \
+        RUSTUP_HOME="${RUSTUP_HOME}" \
+        ${CT_BUILD_DIR}/rust/cargo/bin/cargo build --release --target=${rust_target} \
+        --config source.ustc.registry=\"sparse+https://mirrors.ustc.edu.cn/crates.io-index/\" \
+        --config target.${rust_target}.linker=\"${cargo_linker}\"
     CT_Popd
 
     rust_target=$(map_triplet_to_rust ${CT_HOST})

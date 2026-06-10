@@ -469,6 +469,12 @@ do_gcc_core_backend() {
         extra_config+=("--enable-default-pie")
     fi
 
+    case "${build_step}:${host}" in
+        gcc_host:*-linux-android)
+            extra_config+=("--enable-host-pie")
+            ;;
+    esac
+
     if [ "${CT_CC_GCC_ENABLE_TARGET_OPTSPACE}" = "y" ] || \
        [ "${enable_optspace}" = "yes" ]; then
         extra_config+=("--enable-target-optspace")
